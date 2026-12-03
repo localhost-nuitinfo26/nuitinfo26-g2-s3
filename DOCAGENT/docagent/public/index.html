@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocAgent</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1f2430; --muted:#667085; --line:#e4e7ec; --accent:#2f5bea; --ok:#067647; --warn:#b54708; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .sub, .muted { color: var(--muted); }
+  .sub { margin: 0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  textarea { width:100%; min-height:160px; padding:12px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
+  button { padding:10px 16px; border-radius:8px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:700px) { .cols { grid-template-columns:1fr; } }
+  .box { background:var(--bg); border-radius:8px; padding:12px; white-space:pre-wrap; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px; }
+  .low { background:#ecfdf3; color:var(--ok); }
+  .medium { background:#fffaeb; color:var(--warn); }
+  .high { background:#fef3f2; color:var(--bad); }
+  ul { margin:0; padding-left:18px; } li { margin:4px 0; }
+  .err { color:var(--bad); }
+    .agents { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .agent { display:flex; justify-content:space-between; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .agent.waiting { color:var(--muted); }
+  .agent.running { border-color:var(--accent); color:var(--accent); }
+  .agent.done { border-color:var(--ok); color:var(--ok); }
+</style>
+</head>
+<body>
+<main>
+  <h1>DocAgent</h1>
+  <p class="sub">Assistant documentaire multi-agents : correction, structuration, cohérence et synthèse.</p>
+
+  <section class="card">
+    <textarea id="text" placeholder="Colle ici un texte à analyser…"></textarea>
+    <div class="row">
+      <button id="go" class="primary">Analyser</button>
+      <button id="ex">Charger un exemple</button>
+      <span id="msg" class="muted"></span>
+    </div>
+  </section>
+    <section id="agents" class="card" hidden></section>
+  <div id="out"></div>
+</main>
+
+<script>
+const EXAMPLE = "Compte rendu reunion du 12 mars. Presents: Ali et Sara. Budget prevu: 5000 MRU. Plus loin, le budget est fixe a 8000 MRU. Decision: lancer le projet en avril. Le projet demarre donc en mai. Aucun responsable nest designe.";
+const $ = (id) => document.getElementById(id);
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function card(title) { const c = el("section", undefined, "card"); c.append(el("h2", title)); return c; }
+function list(items) {
+  const ul = el("ul");
+  items.forEach((i) => { const li = el("li"); li.append(...(Array.isArray(i) ? i : [i])); ul.append(li); });
+  return ul;
+}
+
+function render(r, original) {
+  const out = $("out");
+  out.replaceChildren();
+
+  let c = card("Synthèse");
+  c.append(el("p", r.summary.summary), list(r.summary.keyPoints));
+  out.append(c);
+
+  c = card("Texte avant et après");
+  const cols = el("div", undefined, "cols");
+  const a = el("div"); a.append(el("p", "Original", "muted"), el("div", original, "box"));
+  const b = el("div"); b.append(el("p", "Corrigé", "muted"), el("div", r.rewrite.corrected, "box"));
+  cols.append(a, b);
+  c.append(cols);
+  if (r.rewrite.changes.length) {
+    c.append(el("p", "Corrections", "muted"), list(r.rewrite.changes.map((x) => `${x.before} → ${x.after} (${x.reason})`)));
+  }
+  out.append(c);
+
+  c = card("Vérification de cohérence");
+  c.append(el("p", r.consistency.verdict));
+  if (r.consistency.issues.length) {
+    c.append(list(r.consistency.issues.map((i) => [
+      el("span", i.severity, "tag " + i.severity),
+      `${i.explanation} (« ${i.excerpt} »)`,
+    ])));
+  } else {
+    c.append(el("p", "Aucun problème détecté.", "muted"));
+  }
+  out.append(c);
+
+  c = card(`${r.structure.title} · ${r.structure.documentType}`);
+  c.append(list(r.structure.keyInfo.map((k) => `${k.label} : ${k.value}`)));
+  r.structure.sections.forEach((s) => c.append(el("strong", s.heading), el("p", s.content)));
+  out.append(c);
+
+  c = el("div", undefined, "row");
+  const dl = el("button", "Télécharger le rapport (.md)", "primary");
+  dl.onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([r.markdown], { type: "text/markdown" }));
+    a.download = "rapport.md";
+    a.click();
+  };
+  c.append(dl);
+  out.append(c);
+}
+
+$("ex").onclick = () => { $("text").value = EXAMPLE; };
+
+const AGENTS = { rewrite: "Rédaction", structure: "Structuration", consistency: "Cohérence", summary: "Synthèse" };
+const STATE = { waiting: "En attente", running: "En cours…", done: "Terminé" };
+
+function initAgents() {
+  const box = $("agents");
+  box.hidden = false;
+  box.replaceChildren(el("h2", "Agents"));
+  const grid = el("div", undefined, "agents");
+  for (const [key, name] of Object.entries(AGENTS)) {
+    const d = el("div", undefined, "agent waiting");
+    d.id = "ag-" + key;
+    d.append(el("strong", name), el("span", STATE.waiting));
+    grid.append(d);
+  }
+  box.append(grid);
+}
+
+function setAgent(key, status) {
+  const d = $("ag-" + key);
+  if (!d) return;
+  d.className = "agent " + status;
+  d.lastChild.textContent = STATE[status];
+}
+
+$("go").onclick = async () => {
+  const text = $("text").value.trim();
+  const msg = $("msg");
+  if (!text) { msg.className = "err"; msg.textContent = "Colle ou saisis un texte."; return; }
+  $("go").disabled = true;
+  $("out").replaceChildren();
+  initAgents();
+  msg.className = "muted";
+  msg.textContent = "Analyse en cours…";
+  try {
+    const res = await fetch("/api/analyze-stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) {
+      const d = await res.json();
+      throw new Error(d.error || "Erreur d'analyse.");
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line) continue;
+        const m = JSON.parse(line);
+        if (m.type === "result") render(m.data, text);
+        else if (m.type === "error") throw new Error(m.error);
+        else setAgent(m.agent, m.status);
+      }
+    }
+    msg.textContent = "";
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = e.message;
+  } finally {
+    $("go").disabled = false;
+  }
+};
+   
+
+</script>
+</body>
+</html>

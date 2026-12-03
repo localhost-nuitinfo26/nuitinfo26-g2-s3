@@ -23,8 +23,7 @@ export const ConsistencySchema = z.object({
   verdict: z.string(),
   issues: z.array(
     z.object({
-      type: z.enum(["contradiction", "missing_info", "inconsistency"]),
-      severity: z.enum(["low", "medium", "high"]),
+      type: z.enum(["contradiction", "missing_info", "inconsistency", "reference_conflict"]),      severity: z.enum(["low", "medium", "high"]),
       excerpt: z.string(),
       explanation: z.string(),
     })

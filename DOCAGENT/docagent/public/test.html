@@ -1,0 +1,9 @@
+<button onclick="go()">Tester DocAgent</button>
+<pre id="o"></pre>
+<script src="http://localhost:3000/docagent.js"></script>
+<script>
+  async function go() {
+    const r = await DocAgent.analyze("Reunion du 12 mars. Budget 5000 MRU puis 8000 MRU.", "http://localhost:3000");
+    document.getElementById("o").textContent = JSON.stringify(r.consistency, null, 2);
+  }
+</script>

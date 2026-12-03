@@ -50,10 +50,16 @@
   </section>
     <section id="agents" class="card" hidden></section>
   <div id="out"></div>
+  
 </main>
 
 <script>
-const EXAMPLE = "Compte rendu reunion du 12 mars. Presents: Ali et Sara. Budget prevu: 5000 MRU. Plus loin, le budget est fixe a 8000 MRU. Decision: lancer le projet en avril. Le projet demarre donc en mai. Aucun responsable nest designe.";
+const EXAMPLES = [
+  "Compte rendu reunion du 12 mars. Presents: Ali et Sara. Budget prevu: 5000 MRU. Plus loin, le budget est fixe a 8000 MRU. Decision: lancer le projet en avril. Le projet demarre donc en mai. Aucun responsable nest designe.",
+  "Fiche de poste: developpeur web junior. Lieu: Nouakchott. Contrat de 6 mois, puis CDI apres 2 ans. Salaire: a definir. Debut: des que possible. Competences: JavaScript, SQL.",
+  "Rapport dactivite 2025. Le projet a commence en janvier 2025 et sest termine en decembre 2024. 120 participants etaient attendus, 95 sont venus, soit un taux de presence de 90%. Le budget total etait de 2 millions, sans precision de devise."
+];
+let exIdx = 0;
 const $ = (id) => document.getElementById(id);
 
 function el(tag, text, cls) {
@@ -90,6 +96,7 @@ function render(r, original) {
 
   c = card("Vérification de cohérence");
   c.append(el("p", r.consistency.verdict));
+    if (r.sources && r.sources.length) c.append(el("p", "Documents consultés : " + r.sources.join(", "), "muted"));
   if (r.consistency.issues.length) {
     c.append(list(r.consistency.issues.map((i) => [
       el("span", i.severity, "tag " + i.severity),
@@ -117,8 +124,7 @@ function render(r, original) {
   out.append(c);
 }
 
-$("ex").onclick = () => { $("text").value = EXAMPLE; };
-
+$("ex").onclick = () => { $("text").value = EXAMPLES[exIdx++ % EXAMPLES.length]; };
 const AGENTS = { rewrite: "Rédaction", structure: "Structuration", consistency: "Cohérence", summary: "Synthèse" };
 const STATE = { waiting: "En attente", running: "En cours…", done: "Terminé" };
 
@@ -190,6 +196,11 @@ $("go").onclick = async () => {
 };
    
 
+</script>
+<script src="http://localhost:3000/docagent.js"></script>
+<script>
+  DocAgent.analyze("ton texte ici", "http://localhost:3000")
+    .then((r) => console.log(r.summary.summary, r.consistency.issues));
 </script>
 </body>
 </html>

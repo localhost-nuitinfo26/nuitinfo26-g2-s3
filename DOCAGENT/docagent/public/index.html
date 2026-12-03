@@ -5,202 +5,349 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DocAgent</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1f2430; --muted:#667085; --line:#e4e7ec; --accent:#2f5bea; --ok:#067647; --warn:#b54708; --bad:#b42318; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { margin: 0 0 4px; font-size: 24px; }
-  h2 { font-size: 16px; margin: 0 0 10px; }
-  .sub, .muted { color: var(--muted); }
-  .sub { margin: 0 0 20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  textarea { width:100%; min-height:160px; padding:12px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
-  button { padding:10px 16px; border-radius:8px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button:disabled { opacity:.6; cursor:wait; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
-  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:700px) { .cols { grid-template-columns:1fr; } }
-  .box { background:var(--bg); border-radius:8px; padding:12px; white-space:pre-wrap; }
-  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:6px; margin-right:6px; }
-  .low { background:#ecfdf3; color:var(--ok); }
-  .medium { background:#fffaeb; color:var(--warn); }
-  .high { background:#fef3f2; color:var(--bad); }
-  ul { margin:0; padding-left:18px; } li { margin:4px 0; }
-  .err { color:var(--bad); }
-    .agents { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-  .agent { display:flex; justify-content:space-between; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
-  .agent.waiting { color:var(--muted); }
-  .agent.running { border-color:var(--accent); color:var(--accent); }
-  .agent.done { border-color:var(--ok); color:var(--ok); }
+:root{
+  --wine:#4a0f26; --wine-2:#6b1d3a; --bg:#f4f2ef; --card:#fff; --line:#e4dfd9;
+  --ink:#1d1a1c; --muted:#6f6a6e; --mint:#cdeee0; --mint-ink:#0b5d43;
+  --amber:#fde8c8; --amber-ink:#8a4b05; --red:#fbd9d9; --red-ink:#8e1c1c;
+  --serif:Georgia,"Source Serif Pro","Times New Roman",serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-rows:56px 1fr;height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:18px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--wine);color:#fff;display:grid;place-items:center;font-style:normal;font-size:15px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;background:#faf9f7;color:#3b363a;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-weight:500}
+.btn:hover{background:#f6f3f0}
+.btn.primary{background:var(--wine);border-color:var(--wine);color:#fff}
+.btn.primary:hover{background:var(--wine-2)}
+.btn:disabled{opacity:.55;cursor:default}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;min-height:0}
+aside{padding:18px 14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.left{border-right:1px solid var(--line);background:#faf8f6}
+.right{border-left:1px solid var(--line);background:#faf8f6}
+.h-label{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
+.h-label small{font-weight:400;color:var(--muted)}
+.badge{background:#ece7e2;border-radius:99px;padding:0 7px;font-size:12px;margin-left:6px}
+.src{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.src.main{border-color:var(--wine)}
+.src b{display:block;font-size:13px;word-break:break-word}
+.src span{font-size:12px;color:var(--muted)}
+.src .tag{float:right;font:11px var(--mono);color:var(--muted)}
+.coverage{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.coverage b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.center{overflow:auto;padding:22px 30px 0;display:flex;flex-direction:column;gap:16px}
+.ref{font:11px var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+.ref em{font-style:normal;margin-left:8px;text-transform:none;letter-spacing:0}
+h1{font:400 30px/1.2 var(--serif);margin:2px 0 0}
+.query{background:#ebe8e4;border-radius:10px;padding:9px 14px;color:#4a4549;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:10px}
+.card h3 i{width:26px;height:26px;border-radius:7px;background:var(--wine);color:#fff;display:grid;place-items:center;font-style:normal;font-size:13px}
+.card h3 .badge{margin-left:auto;background:var(--mint);color:var(--mint-ink);font-size:11px;padding:2px 9px}
+.card p{margin:8px 0}
+.pts{padding-left:0;list-style:none;margin:8px 0 0}
+.pts li{margin:7px 0}
+.pts li b{margin-right:4px}
+.pill{display:inline-block;font:11px var(--mono);background:var(--mint);color:var(--mint-ink);border-radius:5px;padding:1px 7px}
+.pill.warn{background:var(--amber);color:var(--amber-ink)}
+.pill.bad{background:var(--red);color:var(--red-ink)}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.sec-head h2{font:400 20px var(--serif);margin:0}
+.hint{border:1.5px solid #6a5af9;border-radius:3px;padding:1px 6px;font-size:12px;color:#4a3fc7;background:#fff}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);font-weight:500;background:#fcfbfa}
+td{padding:12px 16px;border-bottom:1px solid #f0ece8}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+td[contenteditable]{outline:none;border-radius:6px}
+td[contenteditable]:hover{background:#f7f4f1}
+td[contenteditable]:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--wine-2)}
+.empty{color:var(--muted);text-align:center;padding:26px}
+.issue{border-left:3px solid var(--amber-ink);background:#fff;border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:10px 14px;margin:8px 0;cursor:pointer}
+.issue.high{border-left-color:var(--red-ink)}
+.issue.low{border-left-color:#7a7a7a}
+.issue small{color:var(--muted);display:block;margin-bottom:2px;font:11px var(--mono);text-transform:uppercase}
+.change{font-size:13px;margin:8px 0}
+.change del{background:var(--red);text-decoration:none;padding:0 3px;border-radius:3px}
+.change ins{background:var(--mint);text-decoration:none;padding:0 3px;border-radius:3px}
+.change span{display:block;color:var(--muted);font-size:12px}
+.dock{position:sticky;bottom:0;background:var(--bg);padding:10px 0 18px;margin-top:auto;border-top:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px}
+.chips button.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+.ask{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.ask textarea{flex:1;border:0;resize:none;outline:none;font:inherit;min-height:44px;max-height:140px}
+.status{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 8px}
+.status span{padding:2px 9px;border-radius:99px;background:#ece7e2}
+.status span.run{background:var(--amber);color:var(--amber-ink)}
+.status span.done{background:var(--mint);color:var(--mint-ink)}
+.right .top{display:flex;justify-content:space-between;align-items:flex-start}
+.right .top small{font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;display:block}
+.right .top b{font-size:14px}
+.pager{font:12px var(--mono);border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:#fff}
+.preview{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.65;overflow:auto;flex:1;white-space:pre-wrap}
+mark{background:var(--mint);padding:1px 2px;border-radius:3px}
+mark.cur{background:#a6e3c9;box-shadow:0 0 0 2px #7fd0ad}
+.right .foot{display:flex;justify-content:space-between;align-items:center}
+.right .foot button.sq{width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px}
+.right .foot .copy{border:0;background:none;color:var(--wine-2);font-size:12px}
+.err{background:var(--red);color:var(--red-ink);border-radius:8px;padding:10px 14px}
+@media(max-width:1100px){
+  main{grid-template-columns:1fr}
+  .left,.right{border:0}
+  body,.app{height:auto}
+  .center{overflow:visible}
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>DocAgent</h1>
-  <p class="sub">Assistant documentaire multi-agents : correction, structuration, cohérence et synthèse.</p>
+<div class="app">
+  <header>
+    <div class="logo"><i>▤</i>DocAgent</div>
+    <div class="chip" id="folder">Aucun document</div>
+    <div class="spacer"></div>
+    <button class="btn" id="btnExport" disabled>⇪ Exporter</button>
+    <button class="btn primary" id="btnImport">▤ Importer</button>
+    <input type="file" id="file" accept=".txt,.md,.markdown,.csv" hidden>
+  </header>
 
-  <section class="card">
-    <textarea id="text" placeholder="Colle ici un texte à analyser…"></textarea>
-    <div class="row">
-      <button id="go" class="primary">Analyser</button>
-      <button id="ex">Charger un exemple</button>
-      <span id="msg" class="muted"></span>
-    </div>
-  </section>
-    <section id="agents" class="card" hidden></section>
-  <div id="out"></div>
-  
-</main>
+  <main>
+    <aside class="left">
+      <div class="h-label">Sources actives <span class="badge" id="srcCount">0</span><small id="srcChars"></small></div>
+      <div id="sources"></div>
+      <div class="coverage"><b>Couverture d'analyse</b><span id="coverage">Colle un texte ou importe un fichier pour commencer.</span></div>
+    </aside>
+
+    <section class="center" id="center">
+      <div>
+        <div class="ref" id="ref">REF — <em></em></div>
+        <h1 id="title">Nouveau document</h1>
+      </div>
+      <div class="query" id="query">⌕ Colle ton texte en bas, puis clique sur « Analyser ».</div>
+
+      <div id="out"></div>
+
+      <div class="dock">
+        <div class="status" id="status"></div>
+        <div class="chips" id="chips" hidden>
+          <button data-v="params" class="on">Paramètres clés</button>
+          <button data-v="issues">Problèmes</button>
+          <button data-v="changes">Corrections</button>
+        </div>
+        <div class="ask">
+          <textarea id="text" placeholder="Colle ou écris le document à analyser…"></textarea>
+          <button class="btn primary" id="go">Analyser</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="top">
+        <div><small>Aperçu source</small><b id="pvName">—</b></div>
+        <span class="pager" id="pager">0 / 0</span>
+      </div>
+      <div class="preview" id="preview">Le texte corrigé s'affichera ici, avec les passages problématiques surlignés.</div>
+      <div class="foot">
+        <div><button class="sq" id="prev">‹</button> <button class="sq" id="next">›</button></div>
+        <button class="copy" id="copy">⧉ Copier l'extrait</button>
+      </div>
+    </aside>
+  </main>
+</div>
 
 <script>
-const EXAMPLES = [
-  "Compte rendu reunion du 12 mars. Presents: Ali et Sara. Budget prevu: 5000 MRU. Plus loin, le budget est fixe a 8000 MRU. Decision: lancer le projet en avril. Le projet demarre donc en mai. Aucun responsable nest designe.",
-  "Fiche de poste: developpeur web junior. Lieu: Nouakchott. Contrat de 6 mois, puis CDI apres 2 ans. Salaire: a definir. Debut: des que possible. Competences: JavaScript, SQL.",
-  "Rapport dactivite 2025. Le projet a commence en janvier 2025 et sest termine en decembre 2024. 120 participants etaient attendus, 95 sont venus, soit un taux de presence de 90%. Le budget total etait de 2 millions, sans precision de devise."
-];
-let exIdx = 0;
 const $ = (id) => document.getElementById(id);
-
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-function card(title) { const c = el("section", undefined, "card"); c.append(el("h2", title)); return c; }
-function list(items) {
-  const ul = el("ul");
-  items.forEach((i) => { const li = el("li"); li.append(...(Array.isArray(i) ? i : [i])); ul.append(li); });
-  return ul;
-}
-
-function render(r, original) {
-  const out = $("out");
-  out.replaceChildren();
-
-  let c = card("Synthèse");
-  c.append(el("p", r.summary.summary), list(r.summary.keyPoints));
-  out.append(c);
-
-  c = card("Texte avant et après");
-  const cols = el("div", undefined, "cols");
-  const a = el("div"); a.append(el("p", "Original", "muted"), el("div", original, "box"));
-  const b = el("div"); b.append(el("p", "Corrigé", "muted"), el("div", r.rewrite.corrected, "box"));
-  cols.append(a, b);
-  c.append(cols);
-  if (r.rewrite.changes.length) {
-    c.append(el("p", "Corrections", "muted"), list(r.rewrite.changes.map((x) => `${x.before} → ${x.after} (${x.reason})`)));
-  }
-  out.append(c);
-
-  c = card("Vérification de cohérence");
-  c.append(el("p", r.consistency.verdict));
-    if (r.sources && r.sources.length) c.append(el("p", "Documents consultés : " + r.sources.join(", "), "muted"));
-  if (r.consistency.issues.length) {
-    c.append(list(r.consistency.issues.map((i) => [
-      el("span", i.severity, "tag " + i.severity),
-      `${i.explanation} (« ${i.excerpt} »)`,
-    ])));
-  } else {
-    c.append(el("p", "Aucun problème détecté.", "muted"));
-  }
-  out.append(c);
-
-  c = card(`${r.structure.title} · ${r.structure.documentType}`);
-  c.append(list(r.structure.keyInfo.map((k) => `${k.label} : ${k.value}`)));
-  r.structure.sections.forEach((s) => c.append(el("strong", s.heading), el("p", s.content)));
-  out.append(c);
-
-  c = el("div", undefined, "row");
-  const dl = el("button", "Télécharger le rapport (.md)", "primary");
-  dl.onclick = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([r.markdown], { type: "text/markdown" }));
-    a.download = "rapport.md";
-    a.click();
-  };
-  c.append(dl);
-  out.append(c);
-}
-
-$("ex").onclick = () => { $("text").value = EXAMPLES[exIdx++ % EXAMPLES.length]; };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const AGENTS = { rewrite: "Rédaction", structure: "Structuration", consistency: "Cohérence", summary: "Synthèse" };
-const STATE = { waiting: "En attente", running: "En cours…", done: "Terminé" };
+const SEV = { high: "Élevée", medium: "Moyenne", low: "Faible" };
+const TYPE = { contradiction: "Contradiction", missing_info: "Info manquante", inconsistency: "Incohérence", reference_conflict: "Conflit de référence" };
 
-function initAgents() {
-  const box = $("agents");
-  box.hidden = false;
-  box.replaceChildren(el("h2", "Agents"));
-  const grid = el("div", undefined, "agents");
-  for (const [key, name] of Object.entries(AGENTS)) {
-    const d = el("div", undefined, "agent waiting");
-    d.id = "ag-" + key;
-    d.append(el("strong", name), el("span", STATE.waiting));
-    grid.append(d);
+let R = null, view = "params", marks = [], cur = 0, edited = {}, docName = "Document", docText = "";
+
+function setBusy(b) { $("go").disabled = b; $("go").textContent = b ? "Analyse…" : "Analyser"; }
+
+function renderStatus(states) {
+  const s = $("status"); s.replaceChildren();
+  for (const k of Object.keys(AGENTS)) {
+    const st = states[k] || "";
+    s.append(el("span", (st === "done" ? "✓ " : st === "running" ? "… " : "") + AGENTS[k], st === "running" ? "run" : st));
   }
-  box.append(grid);
 }
 
-function setAgent(key, status) {
-  const d = $("ag-" + key);
-  if (!d) return;
-  d.className = "agent " + status;
-  d.lastChild.textContent = STATE[status];
-}
-
-$("go").onclick = async () => {
+async function analyze() {
   const text = $("text").value.trim();
-  const msg = $("msg");
-  if (!text) { msg.className = "err"; msg.textContent = "Colle ou saisis un texte."; return; }
-  $("go").disabled = true;
-  $("out").replaceChildren();
-  initAgents();
-  msg.className = "muted";
-  msg.textContent = "Analyse en cours…";
+  if (!text) return;
+  docText = text;
+  setBusy(true); $("out").replaceChildren();
+  const states = {}; renderStatus(states);
+  $("query").textContent = "⌕ " + (text.length > 140 ? text.slice(0, 140) + "…" : text);
   try {
     const res = await fetch("/api/analyze-stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
     });
-    if (!res.ok) {
-      const d = await res.json();
-      throw new Error(d.error || "Erreur d'analyse.");
-    }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = "";
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        if (!line) continue;
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Erreur " + res.status); }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
         const m = JSON.parse(line);
-        if (m.type === "result") render(m.data, text);
+        if (m.agent) { states[m.agent] = m.status; renderStatus(states); }
+        else if (m.type === "result") { R = m.data; edited = {}; view = "params"; render(); }
         else if (m.type === "error") throw new Error(m.error);
-        else setAgent(m.agent, m.status);
       }
     }
-    msg.textContent = "";
   } catch (e) {
-    msg.className = "err";
-    msg.textContent = e.message;
-  } finally {
-    $("go").disabled = false;
-  }
-};
-   
+    const d = el("div", "Erreur : " + e.message, "err"); $("out").replaceChildren(d);
+  } finally { setBusy(false); }
+}
 
-</script>
-<script src="http://localhost:3000/docagent.js"></script>
-<script>
-  DocAgent.analyze("ton texte ici", "http://localhost:3000")
-    .then((r) => console.log(r.summary.summary, r.consistency.issues));
+function sectionFor(value) {
+  const v = String(value).toLowerCase();
+  const s = (R.structure.sections || []).find((x) => x.content.toLowerCase().includes(v));
+  return s ? s.heading : "—";
+}
+
+function render() {
+  const now = new Date();
+  $("ref").replaceChildren(document.createTextNode("REF-" + now.getFullYear() + "-" + String(now.getTime()).slice(-4) + " · "), el("em", "Dernière vérification à " + now.toTimeString().slice(0, 5)));
+  $("title").textContent = R.structure.title || "Document analysé";
+  $("folder").textContent = "⌂ " + (R.structure.documentType || "Document");
+  $("btnExport").disabled = false;
+  $("chips").hidden = false;
+
+  const S = $("sources"); S.replaceChildren();
+  const main = el("div", null, "src main");
+  main.append(el("span", "Principal", "tag"), el("b", docName), el("span", docText.length.toLocaleString("fr-FR") + " caractères • Analysé"));
+  S.append(main);
+  (R.sources || []).forEach((s) => { const d = el("div", null, "src"); d.append(el("b", s), el("span", "Référence • Indexé")); d.style.marginTop = "10px"; S.append(d); });
+  const n = 1 + (R.sources || []).length;
+  $("srcCount").textContent = n;
+  $("coverage").textContent = "Analyse ancrée dans " + n + " source" + (n > 1 ? "s" : "") + (R.sources && R.sources.length ? " (document + règles de référence)." : " (le document seul).");
+
+  drawView(); drawPreview();
+}
+
+function drawView() {
+  const out = $("out"); out.replaceChildren();
+  document.querySelectorAll("#chips button").forEach((b) => b.classList.toggle("on", b.dataset.v === view));
+
+  const nIssues = R.consistency.issues.length;
+  const card = el("div", null, "card");
+  const h = el("h3"); h.append(el("i", "✓"), document.createTextNode("Synthèse vérifiée"),
+    el("span", nIssues ? nIssues + " point" + (nIssues > 1 ? "s" : "") + " à relire" : "Aucun problème", "badge"));
+  card.append(h, el("p", R.summary.summary));
+  const ul = el("ul", null, "pts");
+  (R.summary.keyPoints || []).forEach((k, i) => { const li = el("li"); li.append(el("b", (i + 1) + "."), document.createTextNode(k)); ul.append(li); });
+  card.append(ul);
+  if (R.consistency.verdict) card.append(el("p", R.consistency.verdict, "pill" + (nIssues ? " warn" : "")));
+  out.append(card);
+
+  if (view === "params") {
+    const head = el("div", null, "sec-head");
+    head.append(el("h2", "Paramètres clés extraits"), el("span", "Valeurs éditables en ligne avant export", "hint"));
+    out.append(head);
+    const rows = R.structure.keyInfo || [];
+    if (!rows.length) { out.append(el("div", "Aucune information clé détectée.", "empty")); return; }
+    const t = el("table"); const thead = el("thead"), hr = el("tr");
+    ["Clause", "Valeur extraite", "Source"].forEach((c) => hr.append(el("th", c))); thead.append(hr); t.append(thead);
+    const tb = el("tbody");
+    rows.forEach((r, i) => {
+      const tr = el("tr"); tr.append(el("td", r.label));
+      const v = el("td", edited[i] ?? r.value); v.contentEditable = "true"; v.spellcheck = false;
+      v.addEventListener("input", () => { edited[i] = v.textContent; });
+      const s = el("td"); s.append(el("span", sectionFor(r.value), "pill"));
+      tr.append(v, s); tb.append(tr);
+    });
+    t.append(tb); out.append(t);
+  }
+
+  if (view === "issues") {
+    out.append(el("div", null, "sec-head")).append(el("h2", "Problèmes détectés"));
+    if (!nIssues) out.append(el("div", "Aucun problème de cohérence détecté.", "empty"));
+    R.consistency.issues.forEach((it, i) => {
+      const d = el("div", null, "issue " + it.severity);
+      d.append(el("small", (TYPE[it.type] || it.type) + " • " + (SEV[it.severity] || it.severity)), el("div", it.explanation));
+      d.addEventListener("click", () => { focusMark(i); });
+      out.append(d);
+    });
+  }
+
+  if (view === "changes") {
+    out.append(el("div", null, "sec-head")).append(el("h2", "Corrections apportées"));
+    const ch = R.rewrite.changes || [];
+    if (!ch.length) out.append(el("div", "Aucune correction nécessaire.", "empty"));
+    ch.forEach((c) => {
+      const d = el("div", null, "change");
+      const a = el("del", c.before), b = el("ins", c.after);
+      d.append(a, document.createTextNode(" → "), b, el("span", c.reason));
+      out.append(d);
+    });
+  }
+}
+
+function drawPreview() {
+  const p = $("preview"); p.replaceChildren(); marks = []; cur = 0;
+  $("pvName").textContent = docName;
+  const text = R.rewrite.corrected;
+  const ranges = [];
+  R.consistency.issues.forEach((it, idx) => {
+    const ex = (it.excerpt || "").trim(); if (!ex) return;
+    const at = text.toLowerCase().indexOf(ex.toLowerCase());
+    if (at >= 0) ranges.push({ s: at, e: at + ex.length, idx });
+  });
+  ranges.sort((a, b) => a.s - b.s);
+  let pos = 0;
+  for (const r of ranges) {
+    if (r.s < pos) continue;
+    p.append(document.createTextNode(text.slice(pos, r.s)));
+    const m = el("mark", text.slice(r.s, r.e)); m.dataset.i = r.idx; p.append(m); marks.push(m); pos = r.e;
+  }
+  p.append(document.createTextNode(text.slice(pos)));
+  marks.length ? focusMark(null, 0) : ($("pager").textContent = "0 / 0");
+}
+
+function focusMark(issueIdx, k) {
+  if (!marks.length) return;
+  if (issueIdx != null) { const f = marks.findIndex((m) => +m.dataset.i === issueIdx); if (f >= 0) cur = f; }
+  else cur = (k ?? cur + marks.length) % marks.length;
+  marks.forEach((m, i) => m.classList.toggle("cur", i === cur));
+  marks[cur].scrollIntoView({ block: "center", behavior: "smooth" });
+  $("pager").textContent = (cur + 1) + " / " + marks.length;
+}
+
+function exportReport() {
+  let md = R.markdown || "";
+  const rows = R.structure.keyInfo || [];
+  if (rows.length) {
+    md += "\n\n## Paramètres clés (validés)\n\n| Clause | Valeur |\n|---|---|\n" +
+      rows.map((r, i) => `| ${r.label} | ${(edited[i] ?? r.value).replace(/\|/g, "/")} |`).join("\n") + "\n";
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+  a.download = "rapport-docagent.md"; a.click(); URL.revokeObjectURL(a.href);
+}
+
+$("go").onclick = analyze;
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) analyze(); });
+$("btnImport").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  docName = f.name; $("text").value = await f.text(); $("folder").textContent = "⌂ " + f.name; analyze(); e.target.value = "";
+};
+$("btnExport").onclick = exportReport;
+$("chips").onclick = (e) => { const v = e.target.dataset.v; if (v && R) { view = v; drawView(); } };
+$("prev").onclick = () => focusMark(null, cur - 1);
+$("next").onclick = () => focusMark(null, cur + 1);
+$("copy").onclick = () => { if (marks[cur]) navigator.clipboard.writeText(marks[cur].textContent); };
 </script>
 </body>
 </html>

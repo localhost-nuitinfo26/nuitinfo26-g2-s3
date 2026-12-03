@@ -1,55 +1,72 @@
-﻿# Réunion du 12 mars
+﻿# DocAgent
 
-Type de document : compte rendu
+Assistant documentaire multi-agents, développé pour la Nuit de l'Info (défi « DocAgent »). Il analyse, corrige, structure et vérifie n'importe quel texte, et peut être intégré à toute application web.
 
-## Synthèse
+**Démo en ligne :** https://TON-ADRESSE.onrender.com
+(le service gratuit s'endort après 15 minutes d'inactivité : le premier chargement peut prendre environ une minute)
 
-La réunion du 12 mars a décidé de lancer le projet en avril, avec un budget initial de 5 000 MRU, puis augmenté à 8 000 MRU. Le projet débutera en mai, mais aucun responsable n’a été désigné.
+## Ce que fait DocAgent
 
-- Budget initial 5 000 MRU, augmenté à 8 000 MRU
-- Décision de lancer le projet en avril
-- Projet démarrera en mai
-- Aucun responsable désigné
-- Présents : Ali et Sara
+| Agent | Rôle |
+|---|---|
+| Rédaction | Corrige les fautes, améliore la clarté, liste chaque changement |
+| Structuration | Transforme le texte libre en JSON : type, titre, sections, informations clés |
+| Cohérence | Détecte contradictions, informations manquantes, incohérences, et conflits avec les documents de référence (RAG) |
+| Synthèse | Résumé et points essentiels, export du rapport en Markdown |
 
-## Informations clés
+Un orchestrateur lance la rédaction, puis la structuration, la cohérence et la synthèse en parallèle. L'interface affiche l'état de chaque agent en direct.
 
-- **Date de la réunion** : 12 mars
-- **Budget initial** : 5 000 MRU
-- **Budget final** : 8 000 MRU
-- **Date de lancement du projet** : avril
-- **Date de démarrage du projet** : mai
+## RAG léger
 
-## Contenu structuré
+Les fichiers `.md` et `.txt` du dossier `knowledge/` servent de référence (règles, charte, glossaire). Les passages les plus pertinents sont retrouvés localement (score TF-IDF) et transmis à l'agent de cohérence. Aucun service payant ni base vectorielle.
 
-### Participants
+## Lancer en local
 
-Ali et Sara
+```bash
+npm install
+cp .env.example .env     # puis renseigner GROQ_API_KEY (clé gratuite sur console.groq.com)
+npm run dev
+```
 
-### Budget
+Ouvrir http://localhost:3000.
 
-Budget prévu : 5 000 MRU. Plus loin, le budget est fixé à 8 000 MRU.
+## Intégrer DocAgent dans une application
 
-### Décision
+```ts
+const res = await fetch("https://TON-ADRESSE.onrender.com/api/analyze", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "Votre texte…" }),
+});
+const { rewrite, structure, consistency, summary, markdown } = await res.json();
+```
 
-Lancer le projet en avril. Le projet démarre donc en mai. Aucun responsable n’est désigné.
+- `POST /api/analyze` : résultat complet en JSON
+- `POST /api/analyze-stream` : même résultat, avec l'état des agents en direct (NDJSON)
+- `GET /api/health` : vérification du service
 
-## Vérification de cohérence
+## Architecture
 
-Des incohérences et informations manquantes ont été détectées.
+```
+src/
+├── server.ts        orchestrateur et routes
+├── llm.ts           unique point d'appel au LLM (Groq), JSON validé avec zod
+├── rag.ts           recherche dans knowledge/
+├── export.ts        rapport Markdown
+├── schemas.ts       schémas de validation
+└── agents/          rewrite, structure, consistency, summary
+public/              interface web et client docagent.js
+knowledge/           documents de référence
+```
 
-- [medium] contradiction : Les montants budgétaires indiqués se contredisent. (extrait : « Budget prévu : 5 000 MRU. Plus loin, le budget est fixé à 8 000 MRU. »)
-- [medium] contradiction : La décision de lancement en avril est contradictoire avec le démarrage en mai. (extrait : « Décision : lancer le projet en avril. Le projet démarre donc en mai. »)
-- [high] missing_info : Il manque l'information cruciale du responsable du projet. (extrait : « Aucun responsable n’est désigné. »)
+## Choix techniques
 
-## Corrections apportées
+- Node.js, TypeScript, Express
+- LLM gratuit via Groq, sorties JSON validées avec zod, nouvelle tentative automatique en cas de réponse invalide
+- Clé API uniquement côté serveur, longueur du texte limitée à 10 000 caractères
 
-- reunion → réunion (Correction de l’orthographe)
-- Presents → Présents (Correction de l’orthographe et accord du pluriel)
-- Budget prevu → Budget prévu (Correction de l’orthographe)
-- 5000 MRU → 5 000 MRU (Utilisation d’espaces insécables et mise en forme numérique)
-- Plus loin, le budget est fixe a 8000 MRU → Plus loin, le budget est fixé à 8 000 MRU (Correction de l’orthographe et mise en forme numérique)
-- Decision → Décision (Correction de l’orthographe)
-- lancer le projet en avril → lancer le projet en avril (Aucune modification nécessaire)
-- Le projet demarre donc en mai → Le projet démarre donc en mai (Correction de l’orthographe)
-- Aucun responsable nest designe → Aucun responsable n’est désigné (Correction de l’orthographe et accord du participe passé)
+## Limites connues
+
+- Niveau gratuit : quotas de requêtes limités, un texte déclenche 4 appels à l'IA
+- Ne pas envoyer de documents confidentiels (niveau gratuit du fournisseur)
+- Hébergement gratuit : démarrage à froid d'environ une minute

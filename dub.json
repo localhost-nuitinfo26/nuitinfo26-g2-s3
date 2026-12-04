@@ -1,0 +1,8 @@
+{
+    "name": "sonicgenome",
+    "description": "Sonic Genome - moteur de generation musicale ecrit en D",
+    "license": "proprietary",
+    "targetType": "executable",
+    "sourcePaths": ["src"],
+    "mainSourceFile": "src/app.d"
+}

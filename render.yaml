@@ -1,8 +1,6 @@
-cat > render.yaml << 'EOF'
 services:
   - type: web
     name: sonic-genome
     runtime: docker
     plan: free
     healthCheckPath: /api/health
-EOF

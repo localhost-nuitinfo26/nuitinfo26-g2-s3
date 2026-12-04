@@ -1,0 +1,7 @@
+cat > .dockerignore << 'EOF'
+.git
+backend/.dub
+backend/*.exe
+backend/*.obj
+backend/sonicgenome
+EOF

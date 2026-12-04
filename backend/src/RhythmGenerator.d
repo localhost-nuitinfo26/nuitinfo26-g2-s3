@@ -4,16 +4,7 @@ module RhythmGenerator;
 import EmotionMapper;
 import PatternEngine;
 import RandomGen;
-    // --- Bass (AI_BASS) : suit la grosse caisse, plus dense si le morceau l'est ---
-    foreach (size_t i; 0 .. stepsPerBar)
-    {
-        if (d.steps[Track.kick][i] > 0)
-            d.steps[Track.bass][i] = 110;
-        else if (p.density > 0.65)
-            d.steps[Track.bass][i] = 70;
-        else if (i % 2 == 0 && rng.chance(0.3 + 0.4 * p.density))
-            d.steps[Track.bass][i] = 80;
-    }
+
 DrumPattern generateDrums(in MusicParams p, ref Rng rng)
 {
     DrumPattern d;
@@ -103,6 +94,17 @@ DrumPattern generateDrums(in MusicParams p, ref Rng rng)
     {
         if (i % 4 != 0 && rng.chance(p.syncopation * 0.18))
             d.steps[Track.perc][i] = cast(ubyte)(60 + rng.below(40));
+    }
+
+    // --- Bass (AI_BASS) : suit la grosse caisse, plus dense si le morceau l'est ---
+    foreach (size_t i; 0 .. stepsPerBar)
+    {
+        if (d.steps[Track.kick][i] > 0)
+            d.steps[Track.bass][i] = 110;
+        else if (p.density > 0.65)
+            d.steps[Track.bass][i] = 70;
+        else if (i % 2 == 0 && rng.chance(0.3 + 0.4 * p.density))
+            d.steps[Track.bass][i] = 80;
     }
 
     return d;

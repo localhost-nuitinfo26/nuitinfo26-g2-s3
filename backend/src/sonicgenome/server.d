@@ -1,6 +1,9 @@
 /// Serveur HTTP minimal : API JSON + fichiers statiques du dossier frontend.
 module sonicgenome.server;
 
+import core.thread : Thread;
+import core.time : dur;
+
 import std.algorithm.searching : canFind, startsWith;
 import std.array : split;
 import std.conv : ConvException, to;
@@ -11,11 +14,8 @@ import std.stdio : stderr, writeln;
 import std.string : indexOf, strip;
 import std.uri : decodeComponent;
 
-import EmotionMapper;
-import musicengine = MusicEngine;
-import MusicEngine : toJson;
-import core.thread : Thread;
-import core.time : dur;
+import MusicEngine;
+
 struct Request
 {
     string method;
@@ -123,7 +123,7 @@ private uint clampBars(uint b)
 /// Logique des routes /api/* (separee du reseau pour etre testable).
 Response handleApi(in Request req)
 {
-    musicengine.MusicEngine engine;
+    Engine engine;
 
     try
     {
@@ -238,6 +238,8 @@ unittest
 
 // ---------------------------------------------------------------- reseau
 
+// ---------------------------------------------------------------- reseau
+
 private string statusText(int code)
 {
     switch (code)
@@ -291,19 +293,24 @@ private string readRequestLine(Socket client)
     return eol < 0 ? data : data[0 .. eol];
 }
 
-/// Lance le serveur (boucle infinie, une requete a la fois).
+/// Ferme proprement une connexion (le try/catch est ici, pas dans un scope(exit)).
+private void closeClient(Socket client)
+{
+    try
+    {
+        client.shutdown(SocketShutdown.BOTH);
+    }
+    catch (Exception)
+    {
+    }
+    client.close();
+}
+
 /// Traite une connexion : lit la requete, repond, ferme.
 private void handleClient(Socket client, string publicDir)
 {
     scope (exit)
-    {
-        try
-            client.shutdown(SocketShutdown.BOTH);
-        catch (Exception)
-        {
-        }
-        client.close();
-    }
+        closeClient(client);
 
     try
     {

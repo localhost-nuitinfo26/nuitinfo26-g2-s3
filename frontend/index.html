@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SONIC GENOME</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff3df2"/><stop offset="1" stop-color="#2de2e6"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="12" width="4" height="8" rx="2" fill="url(#lg)"/>
+        <rect x="10" y="6" width="4" height="20" rx="2" fill="url(#lg)"/>
+        <rect x="17" y="9" width="4" height="14" rx="2" fill="url(#lg)"/>
+        <rect x="24" y="13" width="4" height="6" rx="2" fill="url(#lg)"/>
+      </svg>
+      <span class="word"><b>SONIC</b> GENOME</span>
+      <span class="dot" id="status" title="D engine"></span>
+    </div>
+
+    <div class="project">PROJECT: <b id="project">—</b></div>
+
+    <div class="top-r">
+      <button class="acc" id="btnAccount">◉ Account</button>
+      <span class="tag-s">BPM <b id="bpmTop">—</b></span>
+      <span class="tag-s">4/4</span>
+      <button class="sync" id="btnSync">Sync</button>
+      <div class="setwrap">
+        <button class="gear" id="btnSettings">⚙ Settings</button>
+        <div class="menu" id="menu">
+          <span>EXPORT</span>
+          <button id="exWav">WAV</button>
+          <button id="exMidi">MIDI</button>
+          <button id="exJson">JSON</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="row1">
+      <div class="panel">
+        <div class="panel-h"><span>MAIN OUTPUT WAVES</span><span class="info"><span id="info">—</span> &nbsp; ⋯ ⤢</span></div>
+        <canvas id="wave"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>ANALYSIS</span></div>
+        <canvas id="spec"></canvas>
+      </div>
+    </section>
+
+    <section class="row2">
+      <div class="seqcol">
+        <div class="panel seq">
+          <div class="panel-h">
+            <span>NEON-GLOWING STEP SEQUENCER GRID</span>
+            <span class="tag-s">16 Steps, 9 Tracks</span>
+          </div>
+          <div class="bartabs"><span>BAR</span><div id="barTabs"></div></div>
+          <div class="seq-grid" id="grid"></div>
+        </div>
+
+        <div class="transport">
+          <button class="tbtn play" id="play">▶ PLAY</button>
+          <button class="tbtn" id="stop">■ STOP</button>
+          <button class="tbtn rec" id="rec"><i></i> REC</button>
+          <button class="tbtn on" id="loop">⟲ LOOP</button>
+          <label class="tbox"><span>Tempo</span>
+            <input type="range" id="bpm" min="50" max="200" value="100">
+            <b><i id="bpmv">100</i> BPM</b>
+          </label>
+          <label class="tbox"><span>Swing</span>
+            <input type="range" id="swing" min="0" max="60" value="10">
+            <b><i id="swv">10</i>%</b>
+          </label>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel mixer">
+          <div class="panel-h"><span>MIXER PANEL</span><span class="info">⋯</span></div>
+          <div class="strips" id="strips"></div>
+        </div>
+
+        <div class="panel ai">
+          <div class="panel-h"><span>AI PATTERN GEN</span><span class="info">⋯</span></div>
+          <div class="ai-row"><label>STYLE</label><select id="emotion"></select></div>
+          <div class="ai-row">
+            <label>COMPLEXITY</label>
+            <input type="range" id="intensity" min="0" max="100" value="50">
+            <button class="rand" id="regen">RANDOMIZE</button>
+          </div>
+          <div class="ai-row sub">
+            <button class="mini remix" id="remix">✦ REMIX</button>
+            <input type="range" id="amount" min="0" max="100" value="50">
+            <b><i id="amv">50</i>%</b>
+          </div>
+          <div class="ai-row sub">
+            <label>BARS</label>
+            <select id="bars" class="s-bars">
+              <option value="2">2</option>
+              <option value="4" selected>4</option>
+              <option value="8">8</option>
+            </select>
+            <label>SEED</label>
+            <input type="number" id="seed" min="1" step="1">
+            <button class="mini demo" id="demo">★ DEMO</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

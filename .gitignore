@@ -1,0 +1,7 @@
+cat > .gitignore << 'EOF'
+backend/.dub/
+backend/*.exe
+backend/*.obj
+backend/*.pdb
+backend/sonicgenome
+EOF
